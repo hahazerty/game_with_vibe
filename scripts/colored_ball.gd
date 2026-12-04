@@ -11,24 +11,26 @@ var move_direction = Vector2.ZERO
 func _ready():
     # Initialiser la direction de mouvement aléatoire
     move_direction = Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized()
-    
+    if move_direction == Vector2.ZERO:
+        move_direction = Vector2.RIGHT
+
     # Mettre à jour la couleur
     update_mesh_color()
-    
+
     # Ajouter la boule au groupe "balls"
     add_to_group("balls")
 
 
 func _process(delta):
     position += move_direction * MOVE_SPEED * delta
-    
-    var viewport = get_viewport()
-    if viewport:
-        var viewport_size = viewport.size
-        if position.x <= 0 or position.x >= viewport_size.x:
-            move_direction.x *= -1
-        if position.y <= 0 or position.y >= viewport_size.y:
-            move_direction.y *= -1
+
+    var viewport_size = get_viewport_rect().size
+    if position.x <= 0 or position.x >= viewport_size.x:
+        move_direction.x *= -1
+        position.x = clamp(position.x, 0.0, viewport_size.x)
+    if position.y <= 0 or position.y >= viewport_size.y:
+        move_direction.y *= -1
+        position.y = clamp(position.y, 0.0, viewport_size.y)
 
 
 func set_color_type(new_color_type):
@@ -37,11 +39,11 @@ func set_color_type(new_color_type):
 
 
 func update_mesh_color():
-    var mesh = get_node_or_null("MeshInstance2D")
-    if mesh:
+    var visual = get_node_or_null("CircleVisual")
+    if visual:
         var color_list = GameManager.get_color_list()
-        if color_type < color_list.size():
-            mesh.modulate = color_list[color_type]
+        if color_type >= 0 and color_type < color_list.size():
+            visual.circle_color = color_list[color_type]
 
 
 func get_color_type():
