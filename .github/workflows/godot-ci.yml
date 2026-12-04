@@ -1,0 +1,43 @@
+name: Godot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    name: Validate Godot project
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Godot
+        run: |
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q "Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          install -m 755 "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Import project resources
+        run: |
+          set -o pipefail
+          godot --headless --import 2>&1 | tee import.log
+          if grep -qE "SCRIPT ERROR|Parse Error|ERROR:" import.log; then
+            echo "::error::Errors detected during project import"
+            exit 1
+          fi
+
+      - name: Smoke test main scene (headless run)
+        run: |
+          set -o pipefail
+          timeout 60 godot --headless --quit-after 120 2>&1 | tee run.log
+          if grep -qE "SCRIPT ERROR|ERROR:" run.log; then
+            echo "::error::Runtime errors detected while running the main scene"
+            exit 1
+          fi
