@@ -1,20 +1,19 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource path="res://scripts/player.gd" type="Script" id=1]
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/circle_visual.gd" id="2_circle"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_player"]
+radius = 30.0
 
 [node name="Player" type="Area2D"]
 position = Vector2(960, 540)
+script = ExtResource("1_player")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = CircleShape2D
+shape = SubResource("CircleShape2D_player")
 
-[node name="CollisionShape2D/shape" type="CircleShape2D" parent=".."]
+[node name="CircleVisual" type="Node2D" parent="."]
+script = ExtResource("2_circle")
 radius = 30.0
-
-[node name="MeshInstance2D" type="MeshInstance2D" parent="."]
-mesh = CircleMesh2D
-
-[node name="MeshInstance2D/mesh" type="CircleMesh2D" parent=".."]
-radius = 30.0
-
-[connection signal="area_entered" from="." to="." method="_on_area_entered"]
+circle_color = Color(1, 1, 1, 1)
