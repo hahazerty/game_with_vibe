@@ -46,38 +46,28 @@ var active_balls = []
 
 
 func _ready():
-    # Pré-charger la scène des boules
     ball_scene = preload("res://scenes/colored_ball.tscn")
 
 
 func init_game():
-    # Récupérer le joueur depuis la scène
     player = get_tree().get_first_node_in_group("player")
     
     if player:
-        # Définir la couleur initiale du joueur
         update_player_color(current_player_color)
-        
-        # Démarrer le timer de spawn
         spawn_timer = SPAWN_INTERVAL
-        
-        # Émettre le signal de début de jeu
         game_started.emit()
     else:
         push_error("Player node not found!")
 
 
 func _process(delta):
-    # Si le joueur n'est pas encore trouvé, essayer à chaque frame
     if player == null:
         player = get_tree().get_first_node_in_group("player")
         if player:
             init_game()
         return
     
-    # Mettre à jour le timer de spawn
     spawn_timer -= delta
-    
     if spawn_timer <= 0.0:
         spawn_random_balls()
         spawn_timer = SPAWN_INTERVAL
@@ -99,27 +89,22 @@ func spawn_random_balls():
 
 
 func spawn_single_ball(screen_size):
-    # Choisir une couleur aléatoire (index dans COLOR_LIST)
     var random_color_type = randi() % COLOR_LIST.size()
     
-    # Position aléatoire
     var spawn_position
     var attempts = 0
     
-    # Trouver une position valide (max 100 tentatives)
     while attempts < MAX_SPAWN_ATTEMPTS:
         spawn_position = Vector2(
             randf() * screen_size.x,
             randf() * screen_size.y
         )
         
-        # Vérifier la distance avec le joueur
         if player == null or spawn_position.distance_to(player.position) >= MIN_SPAWN_DISTANCE:
             break
         
         attempts += 1
     
-    # Si on a trouvé une position valide
     if attempts < MAX_SPAWN_ATTEMPTS:
         var new_ball = ball_scene.instantiate()
         if new_ball:
@@ -134,9 +119,9 @@ func update_player_color(new_color):
     current_player_color = new_color
     
     if player:
-        var sprite = player.get_node_or_null("Sprite2D")
-        if sprite and new_color < COLOR_LIST.size():
-            sprite.modulate = COLOR_LIST[new_color]
+        var mesh = player.get_node_or_null("MeshInstance2D")
+        if mesh:
+            mesh.modulate = COLOR_LIST[new_color]
 
 
 func increase_player_size(amount):

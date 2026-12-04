@@ -6,7 +6,15 @@
 position = Vector2(960, 540)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = CircleShape2D
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
+[node name="CollisionShape2D/shape" type="CircleShape2D" parent=".."]
+radius = 30.0
+
+[node name="MeshInstance2D" type="MeshInstance2D" parent="."]
+mesh = CircleMesh2D
+
+[node name="MeshInstance2D/mesh" type="CircleMesh2D" parent=".."]
+radius = 30.0
 
 [connection signal="area_entered" from="." to="." method="_on_area_entered"]

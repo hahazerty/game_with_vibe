@@ -8,15 +8,12 @@ var game_over_label
 
 
 func _ready():
-    # Récupérer les références aux labels
     score_label = get_node_or_null("ScoreLabel")
     game_over_label = get_node_or_null("GameOverLabel")
     
-    # Connexion aux signaux du GameManager
     GameManager.score_changed.connect(_on_score_changed)
     GameManager.game_over.connect(_on_game_over)
     
-    # Initialiser l'affichage du score
     if score_label:
         score_label.text = "Score: %d" % GameManager.score
 
