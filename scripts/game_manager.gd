@@ -83,7 +83,7 @@ func spawn_random_balls():
         push_error("Ball scene not loaded!")
         return
 
-    var screen_size = get_viewport_rect().size
+    var screen_size = get_viewport().get_visible_rect().size
 
     for i in range(SPAWN_COUNT):
         spawn_single_ball(screen_size)
