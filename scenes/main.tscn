@@ -12,23 +12,130 @@ script = ExtResource("2_main")
 [node name="UI" type="CanvasLayer" parent="."]
 script = ExtResource("3_ui")
 
-[node name="ScoreLabel" type="Label" parent="UI"]
-offset_left = 20.0
-offset_top = 20.0
-offset_right = 320.0
-offset_bottom = 60.0
-theme_override_font_sizes/font_size = 24
-text = "Score: 0"
-
-[node name="GameOverLabel" type="Label" parent="UI"]
-visible = false
+[node name="Flash" type="ColorRect" parent="UI"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="ScoreLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 340.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 28
+text = "Score : 0"
+
+[node name="TimeLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 64.0
+offset_right = 340.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 22
+text = "Temps : 0 s"
+
+[node name="BestLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 104.0
+offset_right = 340.0
+offset_bottom = 140.0
+theme_override_font_sizes/font_size = 22
+text = "Record : 0"
+
+[node name="TutorialPanel" type="PanelContainer" parent="UI"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -360.0
+offset_top = -260.0
+offset_right = 360.0
+offset_bottom = 260.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/TutorialPanel"]
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
+
+[node name="VBox" type="VBoxContainer" parent="UI/TutorialPanel/Margin"]
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="UI/TutorialPanel/Margin/VBox"]
+theme_override_font_sizes/font_size = 40
+text = "COLOR FUSION"
+horizontal_alignment = 1
+
+[node name="Instructions" type="Label" parent="UI/TutorialPanel/Margin/VBox"]
+custom_minimum_size = Vector2(640, 0)
+theme_override_font_sizes/font_size = 20
+text = "Bienvenue !
+
+- Deplace-toi avec les FLECHES ou ZQSD/WASD
+- Absorbe les boules de la MEME couleur que toi : +10 points, tu grandis
+- Evite les boules d'une AUTRE couleur : -10 de rayon, -5 points
+- Appuie sur ESPACE pour changer ta couleur
+- Si ton rayon devient trop petit, c'est game over !
+- La difficulte augmente avec le temps : survis le plus longtemps possible !"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StartButton" type="Button" parent="UI/TutorialPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 50)
+theme_override_font_sizes/font_size = 26
+text = "Commencer"
+
+[node name="GameOverPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -220.0
+offset_right = 300.0
+offset_bottom = 220.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/GameOverPanel"]
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_bottom = 30
+
+[node name="VBox" type="VBoxContainer" parent="UI/GameOverPanel/Margin"]
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="UI/GameOverPanel/Margin/VBox"]
 theme_override_colors/font_color = Color(1, 0, 0, 1)
-theme_override_font_sizes/font_size = 64
+theme_override_font_sizes/font_size = 48
 text = "GAME OVER"
 horizontal_alignment = 1
-vertical_alignment = 1
+
+[node name="FinalScore" type="Label" parent="UI/GameOverPanel/Margin/VBox"]
+theme_override_font_sizes/font_size = 26
+text = "Score final : 0"
+horizontal_alignment = 1
+
+[node name="FinalTime" type="Label" parent="UI/GameOverPanel/Margin/VBox"]
+theme_override_font_sizes/font_size = 22
+text = "Temps de survie : 0 s"
+horizontal_alignment = 1
+
+[node name="FinalBest" type="Label" parent="UI/GameOverPanel/Margin/VBox"]
+theme_override_font_sizes/font_size = 22
+text = "Record : 0"
+horizontal_alignment = 1
+
+[node name="RestartButton" type="Button" parent="UI/GameOverPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 50)
+theme_override_font_sizes/font_size = 26
+text = "Rejouer"

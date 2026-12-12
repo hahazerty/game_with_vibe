@@ -41,3 +41,12 @@ jobs:
             echo "::error::Runtime errors detected while running the main scene"
             exit 1
           fi
+
+      - name: Gameplay smoke test (fusion, color switch, game over, save)
+        run: |
+          set -o pipefail
+          timeout 60 godot --headless -- --smoke-test 2>&1 | tee smoke.log
+          if ! grep -q "SMOKE TEST OK" smoke.log; then
+            echo "::error::Gameplay smoke test failed"
+            exit 1
+          fi
