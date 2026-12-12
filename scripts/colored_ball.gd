@@ -3,8 +3,12 @@ extends Area2D
 # Type de couleur de cette boule (index dans COLOR_LIST)
 var color_type = 0
 
-# Vitesse de mouvement aléatoire
+# Vitesse de mouvement de base
 const MOVE_SPEED = 50.0
+
+# Accélération des boules avec le temps de survie
+const SPEED_RAMP = 0.5
+
 var move_direction = Vector2.ZERO
 
 
@@ -22,7 +26,8 @@ func _ready():
 
 
 func _process(delta):
-    position += move_direction * MOVE_SPEED * delta
+    var speed = MOVE_SPEED + GameManager.elapsed_time * SPEED_RAMP
+    position += move_direction * speed * delta
 
     var viewport_size = get_viewport_rect().size
     if position.x <= 0 or position.x >= viewport_size.x:

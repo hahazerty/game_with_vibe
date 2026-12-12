@@ -29,6 +29,9 @@ func _process(delta):
     if is_dead:
         return
 
+    if Input.is_action_just_pressed("switch_color"):
+        GameManager.switch_player_color()
+
     var velocity = Vector2.ZERO
 
     if Input.is_action_pressed("move_left"):
