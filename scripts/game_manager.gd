@@ -257,6 +257,9 @@ func _set_player_radius(radius):
     var collision_shape = player.get_node_or_null("CollisionShape2D")
     if collision_shape and collision_shape.shape is CircleShape2D:
         collision_shape.shape.radius = radius
+    var visual = player.get_node_or_null("CircleVisual")
+    if visual:
+        visual.radius = radius
 
 
 func get_player_radius():
