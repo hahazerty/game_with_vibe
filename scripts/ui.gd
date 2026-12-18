@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 @onready var score_label = get_node_or_null("ScoreLabel")
+@onready var hp_label = get_node_or_null("HpLabel")
 @onready var time_label = get_node_or_null("TimeLabel")
 @onready var best_label = get_node_or_null("BestLabel")
 @onready var flash_rect = get_node_or_null("Flash")
@@ -12,6 +13,7 @@ var flash_tween: Tween = null
 
 func _ready():
     GameManager.score_changed.connect(_on_score_changed)
+    GameManager.health_changed.connect(_on_health_changed)
     GameManager.game_over.connect(_on_game_over)
     GameManager.flash_good.connect(_on_flash_good)
     GameManager.flash_bad.connect(_on_flash_bad)
@@ -32,6 +34,8 @@ func _ready():
 
     if score_label:
         score_label.text = "Score : %d" % GameManager.score
+    if hp_label:
+        hp_label.text = "PV : %d/%d" % [GameManager.get_current_hp(), GameManager.get_max_hp()]
     if best_label:
         best_label.text = "Record : %d" % GameManager.best_score
 
@@ -56,6 +60,17 @@ func _on_restart_pressed():
 func _on_score_changed(new_score):
     if score_label:
         score_label.text = "Score : %d" % new_score
+
+
+func _on_health_changed(new_hp, max_hp):
+    if hp_label:
+        hp_label.text = "PV : %d/%d" % [new_hp, max_hp]
+        if new_hp > max_hp * 0.5:
+            hp_label.add_theme_color_override("font_color", Color(0.3, 1, 0.3))
+        elif new_hp > max_hp * 0.25:
+            hp_label.add_theme_color_override("font_color", Color(1, 1, 0.3))
+        else:
+            hp_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
 
 
 func _on_game_over():

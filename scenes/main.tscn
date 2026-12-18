@@ -29,19 +29,28 @@ offset_bottom = 60.0
 theme_override_font_sizes/font_size = 28
 text = "Score : 0"
 
-[node name="TimeLabel" type="Label" parent="UI"]
+[node name="HpLabel" type="Label" parent="UI"]
 offset_left = 20.0
 offset_top = 64.0
 offset_right = 340.0
 offset_bottom = 100.0
 theme_override_font_sizes/font_size = 22
-text = "Temps : 0 s"
+theme_override_colors/font_color = Color(0.3, 1, 0.3, 1)
+text = "PV : 100/100"
 
-[node name="BestLabel" type="Label" parent="UI"]
+[node name="TimeLabel" type="Label" parent="UI"]
 offset_left = 20.0
 offset_top = 104.0
 offset_right = 340.0
 offset_bottom = 140.0
+theme_override_font_sizes/font_size = 22
+text = "Temps : 0 s"
+
+[node name="BestLabel" type="Label" parent="UI"]
+offset_left = 20.0
+offset_top = 144.0
+offset_right = 340.0
+offset_bottom = 180.0
 theme_override_font_sizes/font_size = 22
 text = "Record : 0"
 
@@ -78,10 +87,11 @@ theme_override_font_sizes/font_size = 20
 text = "Bienvenue !
 
 - Deplace-toi avec les FLECHES ou ZQSD/WASD
-- Absorbe les boules de la MEME couleur que toi : +10 points, tu grandis
-- Evite les boules d'une AUTRE couleur : -10 de rayon, -5 points
+- Absorbe les boules de la MEME couleur que toi : +10 points, +5 PV, tu grandis
+- Evite les boules d'une AUTRE couleur : -15 PV, -5 points, -10 de rayon
 - Appuie sur ESPACE pour changer ta couleur
-- Si ton rayon devient trop petit, c'est game over !
+- Tu grandis et changes de couleur automatiquement toutes les 15-20 secondes !
+- Si tes PV atteignent 0, c'est game over !
 - La difficulte augmente avec le temps : survis le plus longtemps possible !"
 horizontal_alignment = 1
 autowrap_mode = 3

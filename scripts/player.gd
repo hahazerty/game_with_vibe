@@ -3,9 +3,6 @@ extends Area2D
 # Vitesse de déplacement
 const SPEED = 300.0
 
-# Rayon minimal pour déclencher le Game Over
-const MIN_RADIUS_FOR_GAME_OVER = 15.0
-
 # Signal émis quand le joueur fusionne avec une boule
 signal fusion_occurred(ball_color)
 
@@ -53,11 +50,6 @@ func _process(delta):
     position.x = clamp(position.x, radius, viewport_size.x - radius)
     position.y = clamp(position.y, radius, viewport_size.y - radius)
 
-    if radius <= MIN_RADIUS_FOR_GAME_OVER:
-        is_dead = true
-        player_died.emit()
-        GameManager.trigger_game_over()
-
 
 func _on_area_entered(area):
     if is_dead:
@@ -67,10 +59,15 @@ func _on_area_entered(area):
             fusion_occurred.emit(area.get_color_type())
             GameManager.increase_player_size(5)
             GameManager.add_score(10)
+            GameManager.heal(5)
         else:
             wrong_color_touched.emit(area.get_color_type())
             GameManager.decrease_player_size(10)
             GameManager.remove_score(5)
+            GameManager.take_damage(15)
+            if GameManager.get_current_hp() <= 0:
+                is_dead = true
+                player_died.emit()
         GameManager.remove_ball(area)
 
 
