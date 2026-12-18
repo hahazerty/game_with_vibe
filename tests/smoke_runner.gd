@@ -49,8 +49,15 @@ func _run_test():
     _check(GameManager.get_current_player_color() != color_before,
         "switch_player_color doit changer la couleur")
 
-    # Game Over : rayon force sous le seuil de mort
-    GameManager._set_player_radius(10.0)
+    # Synchro hitbox / visuel apres changement de taille
+    GameManager._set_player_radius(42.0)
+    var shape = GameManager.player.get_node("CollisionShape2D")
+    var visual = GameManager.player.get_node("CircleVisual")
+    _check(is_equal_approx(shape.shape.radius, 42.0), "la hitbox doit avoir le nouveau rayon")
+    _check(is_equal_approx(visual.radius, 42.0), "le visuel doit avoir le nouveau rayon")
+
+    # Game Over : PV forces a zero
+    GameManager.take_damage(GameManager.get_max_hp())
     var over = false
     for i in range(120):
         await get_tree().physics_frame
