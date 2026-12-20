@@ -4,6 +4,8 @@ extends CanvasLayer
 @onready var hp_label = get_node_or_null("HpLabel")
 @onready var time_label = get_node_or_null("TimeLabel")
 @onready var best_label = get_node_or_null("BestLabel")
+@onready var power_up_label = get_node_or_null("PowerUpLabel")
+@onready var color_queue_container = get_node_or_null("ColorQueue")
 @onready var flash_rect = get_node_or_null("Flash")
 @onready var tutorial_panel = get_node_or_null("TutorialPanel")
 @onready var game_over_panel = get_node_or_null("GameOverPanel")
@@ -14,6 +16,7 @@ var flash_tween: Tween = null
 func _ready():
     GameManager.score_changed.connect(_on_score_changed)
     GameManager.health_changed.connect(_on_health_changed)
+    GameManager.color_queue_changed.connect(_on_color_queue_changed)
     GameManager.game_over.connect(_on_game_over)
     GameManager.flash_good.connect(_on_flash_good)
     GameManager.flash_bad.connect(_on_flash_bad)
@@ -38,11 +41,16 @@ func _ready():
         hp_label.text = "PV : %d/%d" % [GameManager.get_current_hp(), GameManager.get_max_hp()]
     if best_label:
         best_label.text = "Record : %d" % GameManager.best_score
+    if power_up_label:
+        power_up_label.text = GameManager.get_power_up_status_text()
+    _on_color_queue_changed(GameManager.get_next_colors())
 
 
 func _process(_delta):
     if time_label:
         time_label.text = "Temps : %d s" % int(GameManager.elapsed_time)
+    if power_up_label:
+        power_up_label.text = GameManager.get_power_up_status_text()
 
 
 func _on_start_pressed():
@@ -71,6 +79,18 @@ func _on_health_changed(new_hp, max_hp):
             hp_label.add_theme_color_override("font_color", Color(1, 1, 0.3))
         else:
             hp_label.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
+
+
+func _on_color_queue_changed(colors):
+    if color_queue_container == null:
+        return
+    var color_list = GameManager.get_color_list()
+    var rects = color_queue_container.get_children()
+    for i in range(rects.size()):
+        if i < colors.size():
+            rects[i].color = color_list[colors[i]]
+        else:
+            rects[i].color = Color(0.2, 0.2, 0.2, 0.4)
 
 
 func _on_game_over():

@@ -23,6 +23,27 @@ func _run_test():
     GameManager.start_game()
     _check(GameManager.game_active, "la partie doit etre active apres start_game()")
 
+    var start_button = get_tree().current_scene.get_node("UI/TutorialPanel/Margin/VBox/StartButton")
+    var start_label = start_button.get_node("Label")
+    _check(start_label.get_global_rect() == start_button.get_global_rect(),
+        "le libelle de Commencer doit occuper toute la zone cliquable")
+    var tutorial_panel = get_tree().current_scene.get_node("UI/TutorialPanel")
+    _check(tutorial_panel.get_combined_minimum_size().y <= tutorial_panel.size.y,
+        "le tutoriel ne doit pas depasser son panneau")
+
+    var game_over_panel = get_tree().current_scene.get_node("UI/GameOverPanel")
+    game_over_panel.visible = true
+    await get_tree().process_frame
+    var restart_button = get_tree().current_scene.get_node("UI/GameOverPanel/Margin/VBox/RestartButton")
+    var restart_label = restart_button.get_node("Label")
+    _check(restart_label.get_global_rect() == restart_button.get_global_rect(),
+        "le libelle de Rejouer doit occuper toute la zone cliquable")
+    game_over_panel.visible = false
+
+    var audio_effects = GameManager.player.get_node("AudioEffects")
+    var tone = audio_effects._make_tone(440.0, 880.0, 0.01)
+    _check(tone.data.size() > 0, "les effets sonores doivent etre generes")
+
     # Fusion : une boule alliee teleporte sur le joueur doit rapporter des points
     GameManager.spawn_random_balls()
     _check(GameManager.active_balls.size() > 0, "des boules doivent exister")
@@ -44,10 +65,26 @@ func _run_test():
     _check(fused, "la fusion doit rapporter au moins 10 points (score=%d)" % GameManager.score)
 
     # Changement de couleur
+    var next_colors = GameManager.get_next_colors()
+    _check(next_colors.size() == GameManager.COLOR_QUEUE_SIZE,
+        "la file doit contenir trois prochaines couleurs")
+    var expected_color = next_colors[0]
     var color_before = GameManager.get_current_player_color()
     GameManager.switch_player_color()
+    _check(GameManager.get_current_player_color() == expected_color,
+        "Espace doit utiliser la premiere couleur de la file")
     _check(GameManager.get_current_player_color() != color_before,
-        "switch_player_color doit changer la couleur")
+        "la prochaine couleur doit etre differente de la couleur actuelle")
+    _check(GameManager.get_next_colors().size() == GameManager.COLOR_QUEUE_SIZE,
+        "la file doit etre rechargee apres un changement de couleur")
+
+    var color_before_growth = GameManager.get_current_player_color()
+    var radius_before_growth = GameManager.get_player_radius()
+    GameManager._auto_growth()
+    _check(GameManager.get_current_player_color() == color_before_growth,
+        "la croissance automatique ne doit pas changer la couleur")
+    _check(GameManager.get_player_radius() > radius_before_growth,
+        "la croissance automatique doit augmenter le rayon")
 
     # Synchro hitbox / visuel apres changement de taille
     GameManager._set_player_radius(42.0)
@@ -55,6 +92,26 @@ func _run_test():
     var visual = GameManager.player.get_node("CircleVisual")
     _check(is_equal_approx(shape.shape.radius, 42.0), "la hitbox doit avoir le nouveau rayon")
     _check(is_equal_approx(visual.radius, 42.0), "le visuel doit avoir le nouveau rayon")
+
+    GameManager.take_damage(20)
+    var hp_after_damage = GameManager.get_current_hp()
+    GameManager.apply_power_up(GameManager.PowerUpType.HEAL)
+    _check(GameManager.get_current_hp() == min(hp_after_damage + GameManager.HEAL_AMOUNT, GameManager.get_max_hp()),
+        "le power-up soin doit restaurer des PV")
+
+    GameManager.apply_power_up(GameManager.PowerUpType.SHIELD)
+    _check(GameManager.consume_shield(), "le bouclier doit absorber un coup")
+    _check(not GameManager.consume_shield(), "le bouclier doit etre a usage unique")
+
+    GameManager.apply_power_up(GameManager.PowerUpType.SLOW)
+    _check(GameManager.get_ball_speed_multiplier() < 1.0,
+        "le ralenti doit reduire la vitesse des boules")
+
+    GameManager.spawn_power_up()
+    _check(GameManager.active_power_ups.size() > 0, "un power-up doit pouvoir apparaitre")
+    for power_up in GameManager.active_power_ups.duplicate():
+        GameManager.remove_power_up(power_up)
+    _check(GameManager.active_power_ups.is_empty(), "les power-ups retires ne doivent pas rester actifs")
 
     # Game Over : PV forces a zero
     GameManager.take_damage(GameManager.get_max_hp())
