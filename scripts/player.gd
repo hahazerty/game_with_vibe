@@ -1,5 +1,7 @@
 extends Area2D
 
+const Effects = preload("res://scripts/effects.gd")
+
 # Vitesse de déplacement
 const SPEED = 300.0
 
@@ -15,6 +17,8 @@ signal player_died
 # Empêche de déclencher le Game Over plusieurs fois
 var is_dead = false
 
+@onready var audio_effects = get_node_or_null("AudioEffects")
+
 
 func _ready():
     add_to_group("player")
@@ -28,6 +32,8 @@ func _process(delta):
 
     if Input.is_action_just_pressed("switch_color"):
         GameManager.switch_player_color()
+        _play_sound("switch")
+        _burst(GameManager.get_color_list()[GameManager.get_current_player_color()])
 
     var velocity = Vector2.ZERO
 
@@ -54,21 +60,45 @@ func _process(delta):
 func _on_area_entered(area):
     if is_dead:
         return
+    if area and area.is_in_group("power_ups"):
+        var power_up_color = area.get_color()
+        GameManager.apply_power_up(area.get_power_up_type())
+        GameManager.remove_power_up(area)
+        _play_sound("powerup")
+        _burst(power_up_color)
+        return
     if area and area.is_in_group("balls"):
         if area.get_color_type() == GameManager.get_current_player_color():
             fusion_occurred.emit(area.get_color_type())
             GameManager.increase_player_size(5)
             GameManager.add_score(10)
-            GameManager.heal(5)
+            GameManager.heal(GameManager.HP_GAIN_FUSION)
+            _play_sound("fusion")
+            _burst(GameManager.get_color_list()[area.get_color_type()])
         else:
             wrong_color_touched.emit(area.get_color_type())
-            GameManager.decrease_player_size(10)
-            GameManager.remove_score(5)
-            GameManager.take_damage(15)
-            if GameManager.get_current_hp() <= 0:
-                is_dead = true
-                player_died.emit()
+            if GameManager.consume_shield():
+                _play_sound("powerup")
+                _burst(Color(0.3, 0.6, 1.0))
+            else:
+                GameManager.decrease_player_size(10)
+                GameManager.remove_score(5)
+                GameManager.take_damage(GameManager.HP_LOSS_WRONG_COLOR)
+                _play_sound("damage")
+                _burst(Color(1.0, 0.25, 0.25))
+                if GameManager.get_current_hp() <= 0:
+                    is_dead = true
+                    player_died.emit()
         GameManager.remove_ball(area)
+
+
+func _play_sound(effect_name):
+    if audio_effects:
+        audio_effects.play(effect_name)
+
+
+func _burst(color):
+    Effects.burst(get_tree().current_scene, global_position, color)
 
 
 func get_radius():

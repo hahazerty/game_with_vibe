@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/circle_visual.gd" id="2_circle"]
+[ext_resource type="Script" path="res://scripts/audio_effects.gd" id="3_audio"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_player"]
 radius = 30.0
@@ -11,9 +12,14 @@ position = Vector2(960, 540)
 script = ExtResource("1_player")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 0)
 shape = SubResource("CircleShape2D_player")
 
 [node name="CircleVisual" type="Node2D" parent="."]
+position = Vector2(0, 0)
 script = ExtResource("2_circle")
 radius = 30.0
 circle_color = Color(1, 1, 1, 1)
+
+[node name="AudioEffects" type="Node" parent="."]
+script = ExtResource("3_audio")

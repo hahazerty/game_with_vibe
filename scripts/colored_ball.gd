@@ -26,7 +26,7 @@ func _ready():
 
 
 func _process(delta):
-    var speed = MOVE_SPEED + GameManager.elapsed_time * SPEED_RAMP
+    var speed = (MOVE_SPEED + GameManager.elapsed_time * SPEED_RAMP) * GameManager.get_ball_speed_multiplier()
     position += move_direction * speed * delta
 
     var viewport_size = get_viewport_rect().size

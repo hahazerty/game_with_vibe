@@ -13,13 +13,22 @@ const MAX_PLAYER_HP = 100
 const HP_LOSS_WRONG_COLOR = 15
 const HP_GAIN_FUSION = 5
 
-# Croissance et changement de couleur automatiques
-const GROWTH_COLOR_INTERVAL_MIN = 15.0
-const GROWTH_COLOR_INTERVAL_MAX = 20.0
+# Croissance automatique
+const GROWTH_INTERVAL_MIN = 15.0
+const GROWTH_INTERVAL_MAX = 20.0
 const GROWTH_AMOUNT = 8
 
-# Rayon minimal pour déclencher le Game Over
-const MIN_RADIUS_FOR_GAME_OVER = 15.0
+const COLOR_QUEUE_SIZE = 3
+
+enum PowerUpType { HEAL, SHIELD, SLOW }
+
+const POWER_UP_SPAWN_INTERVAL_MIN = 10.0
+const POWER_UP_SPAWN_INTERVAL_MAX = 16.0
+const POWER_UP_LIFETIME = 12.0
+const MAX_ACTIVE_POWER_UPS = 2
+const HEAL_AMOUNT = 25
+const SLOW_DURATION = 6.0
+const SLOW_SPEED_MULTIPLIER = 0.45
 
 # Spawn des boules
 const SPAWN_INTERVAL = 2.0
@@ -44,8 +53,10 @@ signal score_changed(new_score)
 # Signal émis quand les PV changent
 signal health_changed(new_hp, max_hp)
 
-# Signal émis quand le joueur grandit/change de couleur automatiquement
+# Signal émis quand le joueur grandit automatiquement
 signal auto_growth_occurred
+
+signal color_queue_changed(colors)
 
 # Signaux pour les effets visuels de l'UI
 signal flash_good
@@ -53,6 +64,8 @@ signal flash_bad
 
 # Couleur actuelle du joueur (index dans COLOR_LIST)
 var current_player_color = 0
+
+var color_queue: Array[int] = []
 
 # Score du joueur
 var score = 0
@@ -69,17 +82,21 @@ var elapsed_time = 0.0
 # Timer pour le spawn des boules
 var spawn_timer = 0.0
 
-# Timer pour la croissance/couleur automatique
-var growth_color_timer = 0.0
+var growth_timer = 0.0
+var power_up_timer = 0.0
+var slow_timer = 0.0
+var shield_active = false
 
 # Référence au joueur
 var player = null
 
 # Scène pré-chargée pour les boules
 var ball_scene = null
+var power_up_scene = null
 
 # Liste des boules colorées actives
 var active_balls = []
+var active_power_ups = []
 
 # Vrai tant que la partie est en cours
 var game_active = false
@@ -90,6 +107,7 @@ var tutorial_seen = false
 
 func _ready():
     ball_scene = preload("res://scenes/colored_ball.tscn")
+    power_up_scene = preload("res://scenes/power_up.tscn")
     _load_best_score()
 
 
@@ -101,7 +119,10 @@ func init_game():
         update_player_color(current_player_color)
         current_hp = MAX_PLAYER_HP
         health_changed.emit(current_hp, MAX_PLAYER_HP)
-        _reset_growth_color_timer()
+        _refill_color_queue()
+        color_queue_changed.emit(color_queue.duplicate())
+        _reset_growth_timer()
+        _reset_power_up_timer()
     else:
         push_error("Player node not found!")
 
@@ -112,7 +133,8 @@ func start_game():
     game_active = true
     elapsed_time = 0.0
     spawn_timer = SPAWN_INTERVAL
-    _reset_growth_color_timer()
+    _reset_growth_timer()
+    _reset_power_up_timer()
     game_started.emit()
 
 
@@ -122,12 +144,21 @@ func reset_game():
     elapsed_time = 0.0
     game_active = false
     current_player_color = randi() % COLOR_LIST.size()
+    shield_active = false
+    slow_timer = 0.0
+    color_queue.clear()
+    _refill_color_queue()
     for ball in active_balls:
         if is_instance_valid(ball):
             ball.queue_free()
+    for power_up in active_power_ups:
+        if is_instance_valid(power_up):
+            power_up.queue_free()
     active_balls.clear()
+    active_power_ups.clear()
     score_changed.emit(score)
     health_changed.emit(current_hp, MAX_PLAYER_HP)
+    color_queue_changed.emit(color_queue.duplicate())
 
 
 func _process(delta):
@@ -144,28 +175,38 @@ func _process(delta):
 
     elapsed_time += delta
     spawn_timer -= delta
-    growth_color_timer -= delta
+    growth_timer -= delta
+    power_up_timer -= delta
+    if slow_timer > 0.0:
+        slow_timer = max(slow_timer - delta, 0.0)
     if spawn_timer <= 0.0:
         spawn_random_balls()
         spawn_timer = get_spawn_interval()
-    if growth_color_timer <= 0.0:
-        _auto_growth_and_color_change()
-        _reset_growth_color_timer()
+    if growth_timer <= 0.0:
+        _auto_growth()
+        _reset_growth_timer()
+    if power_up_timer <= 0.0:
+        if active_power_ups.size() < MAX_ACTIVE_POWER_UPS:
+            spawn_power_up()
+        _reset_power_up_timer()
 
 
 func get_spawn_interval():
     return max(SPAWN_INTERVAL - elapsed_time * SPAWN_INTERVAL_DECAY, SPAWN_INTERVAL_MIN)
 
 
-func _reset_growth_color_timer():
-    growth_color_timer = randf_range(GROWTH_COLOR_INTERVAL_MIN, GROWTH_COLOR_INTERVAL_MAX)
+func _reset_growth_timer():
+    growth_timer = randf_range(GROWTH_INTERVAL_MIN, GROWTH_INTERVAL_MAX)
 
 
-func _auto_growth_and_color_change():
+func _reset_power_up_timer():
+    power_up_timer = randf_range(POWER_UP_SPAWN_INTERVAL_MIN, POWER_UP_SPAWN_INTERVAL_MAX)
+
+
+func _auto_growth():
     if not game_active or player == null:
         return
     increase_player_size(GROWTH_AMOUNT)
-    switch_player_color()
     auto_growth_occurred.emit()
 
 
@@ -200,8 +241,29 @@ func _on_player_death():
 func switch_player_color():
     if not game_active:
         return
-    current_player_color = (current_player_color + 1) % COLOR_LIST.size()
+    if color_queue.is_empty():
+        _refill_color_queue()
+    if color_queue.is_empty():
+        return
+    current_player_color = color_queue.pop_front()
+    _refill_color_queue()
     update_player_color(current_player_color)
+    color_queue_changed.emit(color_queue.duplicate())
+
+
+func _refill_color_queue():
+    while color_queue.size() < COLOR_QUEUE_SIZE:
+        var candidates = []
+        for i in range(COLOR_LIST.size()):
+            if i != current_player_color and not color_queue.has(i):
+                candidates.append(i)
+        if candidates.is_empty():
+            break
+        color_queue.append(candidates[randi() % candidates.size()])
+
+
+func get_next_colors():
+    return color_queue.duplicate()
 
 
 func spawn_random_balls():
@@ -240,6 +302,81 @@ func spawn_single_ball(screen_size):
                 new_ball.set_color_type(random_color_type)
             get_tree().current_scene.add_child(new_ball)
             active_balls.append(new_ball)
+
+
+func spawn_power_up():
+    if power_up_scene == null:
+        push_error("Power-up scene not loaded!")
+        return
+
+    var screen_size = get_viewport().get_visible_rect().size
+    var spawn_position = Vector2.ZERO
+    var attempts = 0
+
+    while attempts < MAX_SPAWN_ATTEMPTS:
+        spawn_position = Vector2(
+            randf_range(60.0, screen_size.x - 60.0),
+            randf_range(60.0, screen_size.y - 60.0)
+        )
+        if player == null or spawn_position.distance_to(player.position) >= 150.0:
+            break
+        attempts += 1
+
+    if attempts >= MAX_SPAWN_ATTEMPTS:
+        return
+
+    var new_power_up = power_up_scene.instantiate()
+    if new_power_up:
+        var types = [PowerUpType.HEAL, PowerUpType.SHIELD, PowerUpType.SLOW]
+        if current_hp >= MAX_PLAYER_HP:
+            types = [PowerUpType.SHIELD, PowerUpType.SLOW]
+        new_power_up.set_power_up_type(types[randi() % types.size()])
+        new_power_up.position = spawn_position
+        get_tree().current_scene.add_child(new_power_up)
+        active_power_ups.append(new_power_up)
+
+
+func apply_power_up(power_up_type):
+    match power_up_type:
+        PowerUpType.HEAL:
+            heal(HEAL_AMOUNT)
+        PowerUpType.SHIELD:
+            shield_active = true
+            flash_good.emit()
+        PowerUpType.SLOW:
+            slow_timer = SLOW_DURATION
+            flash_good.emit()
+
+
+func consume_shield():
+    if not shield_active:
+        return false
+    shield_active = false
+    flash_good.emit()
+    return true
+
+
+func get_ball_speed_multiplier():
+    if slow_timer > 0.0:
+        return SLOW_SPEED_MULTIPLIER
+    return 1.0
+
+
+func get_power_up_status_text():
+    var statuses = []
+    if shield_active:
+        statuses.append("Bouclier : 1 coup")
+    if slow_timer > 0.0:
+        statuses.append("Ralenti : %d s" % int(ceil(slow_timer)))
+    if statuses.is_empty():
+        return "Power-up : aucun"
+    return " | ".join(statuses)
+
+
+func remove_power_up(power_up):
+    if power_up and active_power_ups.has(power_up):
+        active_power_ups.erase(power_up)
+        power_up.queue_free()
 
 
 func update_player_color(new_color):
